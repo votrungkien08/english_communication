@@ -1,0 +1,134 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Teacher {
+  id       Int        @id @default(autoincrement())
+  name     String
+  email    String     @unique
+  phone    String
+  password String
+  bio      String
+  country  String
+  course   Course[]
+  review   Review[]
+  schedule Schedule[]
+}
+
+model Student {
+  id                Int           @id @default(autoincrement())
+  name              String
+  email             String        @unique
+  phone             String
+  password          String
+  completed_session Int         @default(0)
+  enrollments       Enrollments[]
+  review            Review[]
+}
+
+model Enrollments {
+  id             Int           @id @default(autoincrement())
+  student_Id     Int
+  course_Id      Int
+  payment_status PaymentStatus @default(PENDING)
+  course         Course        @relation(fields: [course_Id], references: [id])
+  student        Student       @relation(fields: [student_Id], references: [id])
+
+   transactions   Transaction[]
+}
+
+model Review {
+  id         Int     @id @default(autoincrement())
+  teacher_Id Int
+  student_Id Int
+  comment    String
+  rating     Float
+  student    Student @relation(fields: [student_Id], references: [id])
+  teacher    Teacher @relation(fields: [teacher_Id], references: [id])
+}
+
+model Course {
+  id            Int           @id @default(autoincrement())
+  teacher_Id    Int
+  title         String
+  description   String
+  level         String
+  price         Float
+  duration_week Int
+  total_session Int
+  status        CourseStatus  @default(ACTIVE)
+  teacher       Teacher       @relation(fields: [teacher_Id], references: [id])
+  enrollments   Enrollments[]
+  sessions      Sessions[]
+}
+
+model Schedule {
+  id         Int        @id @default(autoincrement())
+  teacher_Id Int
+  date       DateTime
+  start_time DateTime
+  end_time   DateTime
+  teacher    Teacher    @relation(fields: [teacher_Id], references: [id])
+  sessions   Sessions[]
+}
+
+model Sessions {
+  id          Int           @id @default(autoincrement())
+  course_id   Int
+  schedule_id Int
+  date        DateTime
+  start_time  DateTime
+  end_time    DateTime
+  zoom_link   String
+  status      SessionStatus @default(SCHEDULED)
+  course      Course        @relation(fields: [course_id], references: [id])
+  schedule    Schedule      @relation(fields: [schedule_id], references: [id])
+}
+
+model ContactCustomer {
+  id        Int      @id @default(autoincrement())
+  fullName  String
+  phone     String
+  email     String?
+  message   String?
+  createdAt DateTime @default(now())
+}
+
+model Transaction {
+  id               Int           @id @default(autoincrement())
+  enrollmentId     Int
+  amount           Float
+  status           PaymentStatus @default(PENDING)
+  vnp_TransactionNo String?
+  vnp_OrderInfo     String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  enrollment       Enrollments   @relation(fields: [enrollmentId], references: [id])
+}
+
+
+
+enum CourseStatus {
+  ACTIVE
+  ARCHIVED
+  COMPLETED
+}
+
+enum SessionStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CANCELLED
+}
